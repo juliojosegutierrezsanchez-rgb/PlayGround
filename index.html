@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Bomb Rush</title>
+  <style>
+    :root { --ink:#eef4f8; --muted:#82909c; --orange:#ffb000; --blue:#19a9ff; --red:#ff4d55; --panel:#11171a; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#090d0f; color:var(--ink); font-family:Arial,Helvetica,sans-serif; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+    #hud { position:absolute; inset:0; pointer-events:none; }
+    .top { position:absolute; left:0; right:0; top:0; height:82px; display:flex; align-items:flex-start; justify-content:center; gap:0; background:linear-gradient(180deg,rgba(5,9,10,.88),rgba(5,9,10,0)); }
+    .score { width:140px; height:52px; display:flex; align-items:center; justify-content:center; gap:14px; border-top:3px solid; background:rgba(13,18,20,.92); font-weight:900; }
+    .score.attack { border-color:var(--orange); clip-path:polygon(0 0,100% 0,91% 100%,0 100%); padding-right:12px; }
+    .score.defend { border-color:var(--blue); clip-path:polygon(9% 0,100% 0,100% 100%,0 100%); padding-left:12px; }
+    .score b { font-size:26px; }
+    #timer { min-width:170px; height:52px; display:grid; place-items:center; background:#090d0f; border:1px solid #283136; border-bottom:4px solid #64717a; font-size:27px; font-weight:900; letter-spacing:2px; }
+    #role { position:absolute; top:92px; left:22px; padding:8px 12px; background:rgba(12,17,19,.78); border-left:3px solid var(--orange); font-size:12px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; }
+    #status { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); min-width:260px; text-align:center; font-size:12px; font-weight:900; letter-spacing:2px; text-shadow:0 2px 8px #000; }
+    #objective { position:absolute; top:92px; right:22px; text-align:right; }
+    #objective strong { display:block; font-size:12px; letter-spacing:1.5px; }
+    #objective span { display:block; margin-top:5px; color:#aeb9c0; font-size:11px; }
+    #panel { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:auto; background:rgba(5,8,9,.72); backdrop-filter:blur(5px); }
+    #panel.hidden { display:none; }
+    .card { width:min(420px,calc(100% - 36px)); border:1px solid #374146; background:linear-gradient(145deg,rgba(23,30,32,.98),rgba(10,14,15,.98)); box-shadow:0 24px 80px #000; padding:28px; text-align:center; }
+    .eyebrow { color:var(--orange); font-size:11px; font-weight:900; letter-spacing:4px; }
+    h1 { margin:8px 0 8px; font-size:48px; line-height:.95; letter-transform:uppercase; }
+    .card p { color:#abb6bb; line-height:1.5; font-size:14px; }
+    button { margin-top:10px; border:0; width:100%; height:56px; background:var(--orange); color:#151100; font-size:14px; font-weight:900; letter-spacing:2px; cursor:pointer; clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%); }
+    button:hover { filter:brightness(1.08); }
+    .controls { display:flex; justify-content:center; gap:8px; margin-top:16px; }
+    .controls i { font-style:normal; color:#87949a; border:1px solid #3a464b; min-width:32px; padding:6px 7px; font-size:10px; }
+    #touch { display:none; position:absolute; inset:0; pointer-events:none; }
+    .stick { position:absolute; bottom:28px; width:118px; height:118px; border-radius:50%; border:1px solid rgba(255,255,255,.12); background:rgba(8,12,13,.25); pointer-events:auto; }
+    #moveStick { left:22px; } #actionStick { right:22px; }
+    .knob { position:absolute; left:39px; top:39px; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.28); }
+    #actionStick::after { content:'USAR'; position:absolute; inset:0; display:grid; place-items:center; color:#dce6ea; font-size:11px; font-weight:900; letter-spacing:1px; }
+    @media (pointer:coarse), (max-width:760px) { #touch { display:block; } #objective { display:none; } #role { top:70px; } .top { height:62px; } .score { width:100px; height:42px; } .score b { font-size:21px; } #timer { min-width:120px; height:42px; font-size:21px; } h1 { font-size:38px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="top">
+      <div class="score attack"><b id="attackScore">0</b><span>ATACANTES</span></div>
+      <div id="timer">02:00</div>
+      <div class="score defend"><span>DEFENSORES</span><b id="defendScore">0</b></div>
+    </div>
+    <div id="role">Tu rol: Atacante</div>
+    <div id="objective"><strong>OBJETIVO PRINCIPAL</strong><span id="objectiveText">Activa la bomba</span></div>
+    <div id="status">ENCUENTRA EL OBJETIVO</div>
+  </div>
+  <div id="panel">
+    <div class="card">
+      <div class="eyebrow">RONDA 1</div>
+      <h1 id="title">BOMB<br>RUSH</h1>
+      <p id="subtitle">Colócate sobre la zona naranja y mantén <b>ESPACIO</b> para plantar la bomba.</p>
+      <button id="startBtn">EMPEZAR RONDA</button>
+      <div class="controls"><i>WASD</i><i>ESPACIO</i><i>R cambiar rol</i></div>
+    </div>
+  </div>
+  <div id="touch">
+    <div id="moveStick" class="stick"><div id="moveKnob" class="knob"></div></div>
+    <div id="actionStick" class="stick"><div id="actionKnob" class="knob"></div></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,dpr,keys={},round=1,attackScore=0,defendScore=0,role='attack',state='menu',bomb=false,bombTime=0,progress=0,matchTime=120,roundTime=120,last=0;
+const player={x:0,y:0,r:13,speed:190};
+const enemy={x:0,y:0,r:13,speed:150,dir:0};
+const zones={plant:{x:.27,y:.55,r:52},defuse:{x:.73,y:.55,r:52}};
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize',resize);resize();
+function resetPositions(){ player.x=role==='attack'?W*.12:H*.88; player.y=H*.55; enemy.x=role==='attack'?W*.88:W*.12; enemy.y=H*.55; enemy.dir=role==='attack'?-1:1; }
+function zonePos(z){ return {x:W*z.x,y:H*z.y,r:Math.min(z.r,W*.07)}; }
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():e.key]=true;if(e.code==='Space')keys.space=true;if(e.key.toLowerCase==='r'){} });
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()] = false;if(e.code==='Space')keys.space=false;});
+function startRound(){state='playing';bomb=false;progress=0;roundTime=120;resetPositions();document.getElementById('panel').classList.add('hidden');updateHud(); }
+function endRound(winner,text){ if(state!=='playing')return; state='ended'; if(winner==='attack')attackScore++;else defendScore++; document.getElementById('attackScore').textContent=attackScore;document.getElementById('defendScore').textContent=defendScore; document.querySelector('.eyebrow').textContent='RONDA '+round+' COMPLETADA'; document.getElementById('title').innerHTML=winner==='attack'?'BOMBA<br>ACTIVA':'ZONA<br>SEGURA'; document.getElementById('subtitle').textContent=text; document.getElementById('startBtn').textContent='SIGUIENTE RONDA'; document.getElementById('panel').classList.remove('hidden'); round++; }
+function updateHud(){ document.getElementById('role').textContent='Tu rol: '+(role==='attack'?'Atacante':'Defensor'); document.getElementById('role').style.borderColor=role==='attack'?'var(--orange)':'var(--blue)'; document.getElementById('objectiveText').textContent=bomb?(role==='attack'?'Protege la bomba':'Desactiva la bomba'): (role==='attack'?'Activa la bomba':'Evita que planten'); }
+let touchMove={x:0,y:0},touchAction=false;
+function setupStick(el,knob,onMove,onEnd){let id=null;el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);onMove(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id)onMove(e)});el.addEventListener('pointerup',e=>{if(e.pointerId===id){id=null;onEnd();}}); }
+setupStick(document.getElementById('moveStick'),document.getElementById('moveKnob'),e=>{const r=e.currentTarget.getBoundingRect?.() || e.currentTarget.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),m=Math.hypot(x,y)||1;m=Math.min(m,38);x=x/m*38;y=y/m*38;document.getElementById('moveKnob').style.transform=`translate(${x}px,${y}px)`;touchMove={x:x/38,y:y/38};},()=>{touchMove={x:0,y:0};document.getElementById('moveKnob').style.transform='translate(0,0)';});
+setupStick(document.getElementById('actionStick'),document.getElementById('actionKnob'),()=>touchAction=true,()=>touchAction=false);
+function update(dt){ if(state!=='playing')return; let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y; let m=Math.hypot(dx,dy)||1; player.x=Math.max(25,Math.min(W-25,player.x+dx/m*player.speed*dt)); player.y=Math.max(95,Math.min(H-45,player.y+dy/m*player.speed*dt));
+  enemy.dir*=Math.abs(enemy.x-W/2)<40?-1:1; enemy.x+=enemy.dir*enemy.speed*dt; enemy.y+=Math.sin(performance.now()/700)*10*dt;
+  roundTime-=dt; if(!bomb){ let plant=zonePos(zones.plant),d=dist(player,plant); let using=keys.space||touchAction; if(role==='attack'&&d<plant.r&&using){progress+=dt/3}else if(progress>0)progress=Math.max(0,progress-dt/2); if(progress>=1){bomb=true;bombTime=0;progress=0;updateHud();document.getElementById('status').textContent='¡BOMBA ACTIVADA!';} }
+  else {bombTime+=dt; let def=zonePos(zones.defuse),d=dist(player,def);let using=keys.space||touchAction;if(role==='defend'&&d<def.r&&using)progress+=dt/4;else if(progress>0)progress=Math.max(0,progress-dt/4); if(progress>=1){endRound('defend','La bomba fue desactivada a tiempo.');} if(bombTime>=120){endRound('attack','La bomba explotó. Victoria atacante.');} }
+  let rem=bomb?Math.max(0,120-bombTime):Math.max(0,roundTime); document.getElementById('timer').textContent=''+('0'+Math.floor(rem/60)).slice(-2)+':'+('0'+Math.floor(rem%60)).slice(-2); if(!bomb&&roundTime<=0)endRound('defend','Se agotó el tiempo. Victoria defensora.');
+}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#101719';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#1d292c';ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,70);ctx.lineTo(x,H);ctx.stroke()}for(let y=90;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.fillStyle='#151e20';ctx.fillRect(W*.08,H*.18,W*.84,H*.64);ctx.strokeStyle='#273436';for(let x=W*.08;x<W*.92;x+=55){ctx.beginPath();ctx.moveTo(x,H*.18);ctx.lineTo(x,H*.82);ctx.stroke()}for(let y=H*.18;y<H*.82;y+=55){ctx.beginPath();ctx.moveTo(W*.08,y);ctx.lineTo(W*.92,y);ctx.stroke()}
+  drawZone(zonePos(zones.plant),'#ffb000','A');drawZone(zonePos(zones.defuse),'#19a9ff','B');
+  if(bomb)drawBomb();drawPlayer(player,role==='attack'?'#ffb000':'#19a9ff',true);drawPlayer(enemy,role==='attack'?'#19a9ff':'#ffb000',false);
+  if(progress>0){ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(W/2-70,H-92,140,8);ctx.fillStyle=role==='attack'?'#ffb000':'#19a9ff';ctx.fillRect(W/2-70,H-92,140*progress,8)}
+}
+function drawZone(z,c,label){ctx.save();ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fillStyle=c+'22';ctx.fill();ctx.setLineDash([8,8]);ctx.strokeStyle=c;ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=c;ctx.font='900 18px Arial';ctx.textAlign='center';ctx.fillText(label,z.x,z.y+6);ctx.restore();}
+function drawPlayer(p,c,main){ctx.save();ctx.translate(p.x,p.y);ctx.shadowBlur=main?18:8;ctx.shadowColor=c;ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(0,-3,p.r*.42,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eaf1f3';ctx.fillRect(-3,-6,6,2);ctx.restore();}
+function drawBomb(){let z=zonePos(zones.plant);ctx.save();ctx.translate(z.x,z.y);ctx.fillStyle='#303a3d';ctx.beginPath();ctx.roundRect(-18,-15,36,30,5);ctx.fill();ctx.fillStyle='#ff4d55';ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 10px Arial';ctx.textAlign='center';ctx.fillText(Math.ceil(120-bombTime),0,4);ctx.restore();}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+document.getElementById('startBtn').onclick=()=>{if(state==='ended'){role=role==='attack'?'defend':'attack'}startRound();};
+resetPositions();
+</script>
+</body>
+</html>
